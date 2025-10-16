@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Simple Blog</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 1rem;
+        }
+        h1 {
+            text-align: center;
+            color: #007bff;
+        }
+        #posts-list {
+            margin-bottom: 2rem;
+        }
+        .post-item {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+        }
+        .post-item:hover {
+            border-color: #007bff;
+        }
+        .post-item-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #0056b3;
+        }
+        .post-item-date {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+        .editor {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            padding: 0.5rem;
+            font-size: 1rem;
+            resize: vertical;
+        }
+        button {
+            display: inline-block;
+            background-color: #007bff;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 0.5rem;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .hidden {
+            display: none;
+        }
+        #post-view {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 1.5rem;
+        }
+        #post-content {
+            margin-top: 1rem;
+        }
+        .contact-container {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+        }
+        .contact-btn {
+            background-color: #6c757d;
+            color: white;
+        }
+        .contact-btn:hover {
+            background-color: #5a6268;
+        }
+        .contact-dropdown {
+            display: none;
+            position: absolute;
+            background-color: #f1f1f1;
+            min-width: 200px;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            z-index: 1;
+            border-radius: 5px;
+            padding: 1rem;
+        }
+        .contact-container:hover .contact-dropdown {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="contact-container">
+        <button class="contact-btn">Contact Me</button>
+        <div class="contact-dropdown">
+            <p><strong>Email:</strong> your.email@example.com</p>
+            <p><strong>Personal Info:</strong> You can add more details here.</p>
+        </div>
+    </div>
+    <div class="container">
+        <h1>My Blog</h1>
+
+        <div id="list-view">
+            <div class="editor">
+                <h2>New Post</h2>
+                <textarea id="md-editor" placeholder="Start with a heading for your title, e.g., # My First Post..."></textarea>
+                <button id="save-btn">Save Post</button>
+            </div>
+
+            <div id="posts-list">
+                <h2>Posts</h2>
+                <!-- Post links will be loaded here -->
+            </div>
+        </div>
+
+        <div id="post-view" class="hidden">
+            <button id="back-btn">← Back to Posts</button>
+            <div id="post-content">
+                <!-- Selected post will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const editor = document.getElementById('md-editor');
+            const saveBtn = document.getElementById('save-btn');
+
+            const getPosts = () => {
+                const posts = localStorage.getItem('blogPosts');
+                return posts ? JSON.parse(posts) : [];
+            };
+
+            const savePosts = (posts) => {
+                localStorage.setItem('blogPosts', JSON.stringify(posts));
+            };
+
+            const extractTitle = (markdown) => {
+                const firstLine = markdown.split('\n')[0];
+                if (firstLine.startsWith('# ')) {
+                    return firstLine.substring(2).trim();
+                }
+                return 'Untitled Post';
+            };
+
+            const listView = document.getElementById('list-view');
+            const postView = document.getElementById('post-view');
+            const postsList = document.getElementById('posts-list');
+            const postContent = document.getElementById('post-content');
+            const backBtn = document.getElementById('back-btn');
+
+            const renderPostsList = () => {
+                const posts = getPosts();
+                postsList.innerHTML = '<h2>Posts</h2>';
+                if (posts.length === 0) {
+                    postsList.innerHTML += '<p>No posts yet. Write one above!</p>';
+                    return;
+                }
+                posts.forEach(post => {
+                    const postElement = document.createElement('div');
+                    postElement.classList.add('post-item');
+                    postElement.dataset.postId = post.id;
+                    postElement.innerHTML = `
+                        <div class="post-item-title">${post.title}</div>
+                        <div class="post-item-date">Saved on ${post.date}</div>
+                    `;
+                    postElement.addEventListener('click', () => showPost(post.id));
+                    postsList.appendChild(postElement);
+                });
+            };
+
+            const showPost = (id) => {
+                const posts = getPosts();
+                const post = posts.find(p => p.id === id);
+                if (post) {
+                    postContent.innerHTML = marked.parse(post.content);
+                    listView.classList.add('hidden');
+                    postView.classList.remove('hidden');
+                }
+            };
+
+            const showListView = () => {
+                postView.classList.add('hidden');
+                listView.classList.remove('hidden');
+                renderPostsList();
+            };
+
+            saveBtn.addEventListener('click', () => {
+                const content = editor.value.trim();
+                if (content) {
+                    const posts = getPosts();
+                    const newPost = {
+                        id: Date.now(),
+                        title: extractTitle(content),
+                        content: content,
+                        date: new Date().toLocaleDateString()
+                    };
+                    posts.unshift(newPost);
+                    savePosts(posts);
+                    editor.value = '';
+                    renderPostsList();
+                }
+            });
+
+            backBtn.addEventListener('click', showListView);
+
+            showListView();
+        });
+    </script>
+</body>
+</html>
